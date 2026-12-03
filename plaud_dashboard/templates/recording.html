@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}{{ rec.title }} · Recording report{% endblock %}
+{% block main_class %}report{% endblock %}
+{% block content %}
+{% if not standalone %}
+<div class="crumbs no-print">
+  <a href="/">← All recordings</a>
+  {% if nav %}<span class="spacer"></span>
+    {% if nav.newer %}<a href="/recordings/{{ nav.newer }}">‹ Newer</a>{% endif %}
+    {% if nav.older %}<a href="/recordings/{{ nav.older }}">Older ›</a>{% endif %}
+  {% endif %}
+</div>
+{% endif %}
+
+<header class="report-head">
+  <p class="eyebrow">Recording report</p>
+  <h1>{{ rec.title }}</h1>
+  <p class="muted">{{ rec.start_time|date('%A %d %B %Y, %H:%M') }} UTC · {{ a.duration_ms|duration }}
+    {% if a.speakers %} · {{ a.speakers|length }} speaker{{ 's' if a.speakers|length != 1 }}{% endif %}
+    {% if detail.language %} · {{ detail.language|upper }}{% endif %}</p>
+  <div class="actions no-print">
+    {% if not standalone %}
+      <a class="button" href="/recordings/{{ rec.id }}/report.html">Download HTML</a>
+      <a class="button" href="/recordings/{{ rec.id }}/report.md">Download Markdown</a>
+    {% endif %}
+    <button type="button" class="button" onclick="window.print()">Print / Save as PDF</button>
+    {% if not standalone %}
+      {% if can_audio %}<a class="button" href="/recordings/{{ rec.id }}/audio" target="_blank" rel="noopener">Open audio</a>{% endif %}
+      <form method="post" action="/recordings/{{ rec.id }}/refresh" class="inline"><button class="ghost">Re-fetch from Plaud</button></form>
+    {% endif %}
+  </div>
+</header>
+
+<section class="tiles six">
+  <div class="tile"><span class="label">Duration</span><span class="value">{{ a.duration_ms|duration }}</span></div>
+  <div class="tile"><span class="label">Speech</span><span class="value">{{ ((1 - a.silence_pct) * 100)|round|int }}%</span><span class="muted small">{{ a.speech_ms|duration }}</span></div>
+  <div class="tile"><span class="label">Words</span><span class="value">{{ a.word_count|compact }}</span></div>
+  <div class="tile"><span class="label">Pace</span><span class="value">{{ a.wpm|round|int }} <small>wpm</small></span></div>
+  <div class="tile"><span class="label">Questions</span><span class="value">{{ a.questions|length }}</span></div>
+  <div class="tile"><span class="label">Action items</span><span class="value">{{ a.action_items|length }}</span></div>
+</section>
+
+<section class="card insights">
+  <h2>Key insights</h2>
+  <ul>{% for i in insights %}<li>{{ i }}</li>{% endfor %}</ul>
+</section>
+
+{% if a.has_transcript %}
+<section class="grid">
+  {{ figs.timeline }}
+  {{ figs.share }}
+  {{ figs.keywords }}
+  {{ figs.pace }}
+  {{ figs.tone }}
+</section>
+{% endif %}
+
+<section class="grid two">
+  <div class="card">
+    <h2>Action items</h2>
+    {% if a.action_items %}
+      <ul class="checklist">{% for x in a.action_items %}<li><span class="box" aria-hidden="true"></span>{{ x }}</li>{% endfor %}</ul>
+      <p class="muted small">{{ 'From the Plaud AI summary.' if a.action_source == 'summary' else 'Detected in the transcript from phrases like “I will…”, “we need to…”, “follow up”. Review before sharing.' }}</p>
+    {% else %}<p class="empty">No action items found.</p>{% endif %}
+    {% if a.decisions %}
+      <h3>Decisions</h3>
+      <ul>{% for x in a.decisions %}<li>{{ x }}</li>{% endfor %}</ul>
+    {% endif %}
+  </div>
+  <div class="card">
+    <h2>Outline</h2>
+    {% if a.outline %}
+      <ol class="outline">{% for o in a.outline %}<li>{% if o.start_ms is not none %}<span class="ts">{{ o.start_ms|clock }}</span>{% endif %}{{ o.title }}</li>{% endfor %}</ol>
+    {% else %}<p class="empty">Plaud hasn't produced an outline for this recording.</p>{% endif %}
+  </div>
+</section>
+
+{% if detail.summary_markdown %}
+<section class="card prose">
+  <h2>Plaud AI summary</h2>
+  {{ detail.summary_markdown|markdown }}
+</section>
+{% endif %}
+
+{% if a.questions %}
+<section class="card">
+  <h2>Questions asked <span class="muted">({{ a.questions|length }})</span></h2>
+  <ul class="moments">
+    {% for q in a.questions[:60] %}<li><span class="ts">{{ q.ms|clock }}</span><span class="dot s{{ a.speaker_slots.get(q.speaker, 8) }}" aria-hidden="true"></span><strong>{{ q.speaker }}</strong> {{ q.text }}</li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% if a.turns %}
+<section class="card transcript">
+  <div class="card-head">
+    <h2>Transcript</h2>
+    <input type="search" id="transcript-filter" class="no-print" placeholder="Find in transcript" aria-label="Find in transcript">
+  </div>
+  <div class="turns">
+    {% for t in a.turns %}
+    <div class="turn-row">
+      <div class="who"><span class="dot s{{ a.speaker_slots.get(t.speaker, 8) }}" aria-hidden="true"></span>{{ t.speaker }}<span class="ts">{{ t.start_ms|clock }}</span></div>
+      <p>{{ t.text }}</p>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<footer class="report-foot muted small">Generated by Plaud Dashboard{% if standalone %} · this file works offline{% endif %}. Tone and action items detected from the transcript are automatic estimates.</footer>
+{% endblock %}
