@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Connect your Plaud account{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<h1>Connect your Plaud account</h1>
+{% if error %}<div class="flash error" role="alert"><strong>Couldn't connect.</strong> {{ error }}</div>{% endif %}
+{% if status %}<div class="flash ok" role="status">{{ status }}</div>{% endif %}
+{% if connector_error %}<div class="flash error" role="alert">{{ connector_error }}</div>{% endif %}
+
+<section class="card">
+  <h2>Current connection</h2>
+  {% if settings.is_demo %}
+    <p>You're looking at <strong>demo data</strong> — 28 generated recordings so you can try the dashboard and reports.</p>
+  {% else %}
+    <p>Connected to <code>{{ settings.api_base }}</code> ({{ settings.region|upper }}).
+    {% if last_synced %}Last synced {{ last_synced|date }} UTC.{% endif %}</p>
+    <form method="post" action="/disconnect" class="inline"><button class="ghost danger">Remove token</button></form>
+    <form method="post" action="/connect/demo" class="inline"><button class="ghost">Switch to demo data</button></form>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>{{ 'Update' if has_token else 'Add' }} your token</h2>
+  <form method="post" action="/connect" class="stack">
+    <label for="region">Account region</label>
+    <select id="region" name="region">
+      {% for key, url in regions.items() %}
+      <option value="{{ key }}" {% if key == settings.region %}selected{% endif %}>{{ {'us':'United States','eu':'Europe','apse1':'Asia Pacific'}[key] }} — {{ url.split('//')[1] }}</option>
+      {% endfor %}
+    </select>
+    <label for="token">Plaud token</label>
+    <textarea id="token" name="token" rows="3" placeholder="{{ 'Leave blank to keep the saved token' if has_token else 'eyJhbGciOi…' }}" autocomplete="off" spellcheck="false"></textarea>
+    <button class="primary">Connect and sync</button>
+  </form>
+  <p class="muted small">The token is stored only on this computer, in <code>~/.config/plaud-dashboard/token</code> (readable by you only), and is sent only to Plaud.</p>
+</section>
+
+<section class="card">
+  <h2>How to get your token</h2>
+  <ol class="steps">
+    <li>Open <a href="https://web.plaud.ai" target="_blank" rel="noopener">web.plaud.ai</a> in your browser and sign in.</li>
+    <li>Open the developer tools (<kbd>F12</kbd>, or <kbd>⌥</kbd><kbd>⌘</kbd><kbd>I</kbd> on a Mac) and go to the <strong>Network</strong> tab.</li>
+    <li>Reload the page and click any request to <code>api.plaud.ai</code> (or <code>api-euc1…</code>, <code>api-apse1…</code>). The host tells you your region.</li>
+    <li>Under <strong>Request headers</strong>, copy the value of <code>Authorization</code>. You can paste it with or without the word <code>bearer</code>.</li>
+  </ol>
+  <p class="muted small">Alternatively, in the <strong>Console</strong> tab run <code>localStorage.getItem("tokenstr")</code>.
+  Tokens expire after a while; if syncing starts failing with an authentication error, repeat these steps.</p>
+  <p class="muted small">Plaud doesn't offer a public API for personal recordings yet, so this uses the same private API as the Plaud web app. If Plaud changes it, syncing may break until this tool is updated.</p>
+</section>
+{% endblock %}

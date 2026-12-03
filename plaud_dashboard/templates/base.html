@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Plaud Dashboard{% endblock %}</title>
+<script>try{var t=localStorage.getItem('plaud-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+{% if standalone %}<style>{{ inline_css }}</style>{% else %}<link rel="stylesheet" href="/static/style.css">{% endif %}
+</head>
+<body class="viz-root">
+{% if not standalone %}
+<header class="topbar">
+  <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>Plaud Dashboard</a>
+  <nav>
+    <a href="/">Dashboard</a>
+    <a href="/connect">Connection</a>
+    <span class="badge {{ 'demo' if settings.is_demo else 'live' }}">{{ 'Demo data' if settings.is_demo else 'Plaud account · ' ~ settings.region|upper }}</span>
+    <button type="button" class="ghost" id="theme-toggle" aria-label="Toggle dark mode">◐</button>
+  </nav>
+</header>
+{% endif %}
+<main class="{% block main_class %}{% endblock %}">
+{% block content %}{% endblock %}
+</main>
+<div id="tip" role="tooltip" hidden></div>
+{% if standalone %}<script>{{ inline_js }}</script>{% else %}<script src="/static/app.js"></script>{% endif %}
+</body>
+</html>
